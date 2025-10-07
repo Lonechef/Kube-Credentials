@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: verification-service
+  labels:
+    app: verification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: verification-service
+  template:
+    metadata:
+      labels:
+        app: verification-service
+    spec:
+      volumes:
+        - name: db-storage
+          persistentVolumeClaim:
+            claimName: kube-credential-db-pvc
+      containers:
+        - name: verification-service
+          image: backend-verification-service:latest
+          ports:
+            - containerPort: 3002
+          env:
+            - name: DB_PATH
+              value: "/app/data/credentials.db"
+          volumeMounts:
+            - name: db-storage
+              mountPath: /app/data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: verification-service
+  labels:
+    app: verification-service
+spec:
+  selector:
+    app: verification-service
+  ports:
+    - protocol: TCP
+      port: 3002
+      targetPort: 3002
+  type: ClusterIP
